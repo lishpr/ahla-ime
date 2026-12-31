@@ -8,7 +8,7 @@
 
 | 沪语异色候选与贴士 | 声母+全拼混打 | 下拉抽屉与笔画筛选 |
 | --- | --- | --- |
-| <img src="docs/screenshots/ios-buhao.jpg" alt="输入 bu hao 显示勿好、不好与推板，附入声贴士" width="280" /> | <img src="docs/screenshots/ios-mixed-pinyin.jpg" alt="输入 j t x wu chu qu wan 输出今朝下半天出去白相并提示 gh 浊音" width="280" /> | <img src="docs/screenshots/ios-drawer-strokes.jpg" alt="输入 w m yao la cha tou 展开候选抽屉与左侧五笔画筛选" width="280" /> |
+| <img src="docs/screenshots/ios-buhao.jpg" alt="输入 bu h 显示勿好、不会、不好与推板，附入声贴士" width="280" /> | <img src="docs/screenshots/ios-mixed-pinyin.jpg" alt="输入 j t x wu chu q w 输出今朝下半天出去白相并提示 gh 浊音" width="280" /> | <img src="docs/screenshots/ios-drawer-strokes.jpg" alt="输入 w m yao l cha tou 展开候选抽屉与左侧五笔画筛选" width="280" /> |
 
 ## 核心特点
 
