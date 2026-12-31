@@ -178,11 +178,15 @@ final class ShanghaiLayerTests: XCTestCase {
                 ],
                 consumedRawLen: 21,
                 isSentence: true,
-                baseScore: 98
+                baseScore: 98,
+                rimeIndex: 7
             ),
         ]
 
         let results = pp.process(rimeCandidates: inputs)
+
+        // rimeIndex preserved for partial prefix selection in librime
+        XCTAssertEqual(results.first { $0.text == "不打扰普通话输入" && $0.kind == .mandarin }?.rimeIndex, 7)
 
         // Separable verb transformed & ranked #1
         XCTAssertEqual(results.first?.text, "我汏了个浴")
@@ -234,6 +238,17 @@ final class ShanghaiLayerTests: XCTestCase {
         XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "和你们")]).shanghaiText, "搭倷")
         XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "和他们")]).shanghaiText, "搭伊拉")
         XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "给我们")]).shanghaiText, "拨阿拉")
+
+        // Degree adverb 很 -> 交关 even inside a single whole-sentence token from librime
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "我很满意")]).shanghaiText, "我交关满意")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "很满意")]).shanghaiText, "交关满意")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "我很开心")]).shanghaiText, "我交关开心")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "好得很")]).shanghaiText, "好得很")
+
+        // Single-word 很 surfaces 相当 as a Shanghainese variant
+        let henOut = pp.process(rimeCandidates: [RimeCandidateInput(text: "很", consumedRawLen: 3, isSentence: false)])
+        XCTAssertEqual(henOut.first?.text, "交关")
+        XCTAssertTrue(henOut.contains(where: { $0.text == "相当" && $0.kind == .variant }))
     }
 
     func testCustomOverrideAndAsyncPolisherHook() throws {

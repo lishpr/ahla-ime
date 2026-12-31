@@ -116,7 +116,8 @@ public final class PostProcessor {
                             score: base + modeBonus + boost(for: shText) * 10.0,
                             tips: mapper.getYahweTips(for: shYahwe),
                             appliedRules: rewriteResult.appliedRules,
-                            trace: mapped.trace
+                            trace: mapped.trace,
+                            rimeIndex: rc.rimeIndex
                         )
                     )
 
@@ -137,15 +138,16 @@ public final class PostProcessor {
                                 isSentence: rc.isSentence,
                                 score: base + (options.mode == .shanghai ? -6.0 : -16.0),
                                 tips: mapper.getYahweTips(for: mapped.yahweText),
-                                trace: mapped.trace
+                                trace: mapped.trace,
+                                rimeIndex: rc.rimeIndex
                             )
                         )
                     }
 
-                    // Surface up to 2 orthography variants for exact single-word lookups
+                    // Surface up to 3 orthography variants for exact single-word lookups
                     if !rc.isSentence || rc.tokens.count == 1 {
                         for entry in mapper.lookup(rc.text).prefix(1) {
-                            for v in entry.variants.prefix(2) where v != shText {
+                            for v in entry.variants.prefix(3) where v != shText {
                                 let vy = mapper.annotateYahwe(v)
                                 push(
                                     IMECandidate(
@@ -162,7 +164,8 @@ public final class PostProcessor {
                                         consumedRawLen: rc.consumedRawLen,
                                         isSentence: rc.isSentence,
                                         score: base - 4.0 + boost(for: v) * 8.0,
-                                        tips: mapper.getYahweTips(for: vy)
+                                        tips: mapper.getYahweTips(for: vy),
+                                        rimeIndex: rc.rimeIndex
                                     )
                                 )
                             }
@@ -193,7 +196,8 @@ public final class PostProcessor {
                     consumedRawLen: rc.consumedRawLen,
                     isSentence: rc.isSentence,
                     score: base + mModeBonus + boost(for: rc.text) * 10.0,
-                    tips: mapper.getYahweTips(for: mYahwe)
+                    tips: mapper.getYahweTips(for: mYahwe),
+                    rimeIndex: rc.rimeIndex
                 )
             )
         }

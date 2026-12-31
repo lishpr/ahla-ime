@@ -435,7 +435,7 @@ export class ShanghaiIME {
         });
 
         if (isFull) {
-          for (const variant of sm.variants.slice(0, 2)) {
+          for (const variant of sm.variants.slice(0, 3)) {
             if (variant === sm.word) continue;
             pushCand({
               id: `var-${edge.word}-${variant}`,

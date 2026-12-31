@@ -169,6 +169,7 @@ public struct RimeCandidateInput: Equatable, Codable {
     public let isSentence: Bool
     public let isAbbr: Bool
     public let baseScore: Double
+    public let rimeIndex: Int
 
     public init(
         text: String,
@@ -177,7 +178,8 @@ public struct RimeCandidateInput: Equatable, Codable {
         consumedRawLen: Int = 0,
         isSentence: Bool = true,
         isAbbr: Bool = false,
-        baseScore: Double = 100.0
+        baseScore: Double = 100.0,
+        rimeIndex: Int = -1
     ) {
         self.text = text
         self.comment = comment
@@ -186,6 +188,7 @@ public struct RimeCandidateInput: Equatable, Codable {
         self.isSentence = isSentence
         self.isAbbr = isAbbr
         self.baseScore = baseScore
+        self.rimeIndex = rimeIndex
     }
 }
 
@@ -207,6 +210,7 @@ public struct IMECandidate: Equatable, Codable {
     public let tips: [String]
     public let appliedRules: [RewriteRuleHit]
     public let trace: [MappingTraceItem]
+    public let rimeIndex: Int
 
     public init(
         id: String,
@@ -224,7 +228,8 @@ public struct IMECandidate: Equatable, Codable {
         score: Double,
         tips: [String] = [],
         appliedRules: [RewriteRuleHit] = [],
-        trace: [MappingTraceItem] = []
+        trace: [MappingTraceItem] = [],
+        rimeIndex: Int = -1
     ) {
         self.id = id
         self.text = text
@@ -242,6 +247,7 @@ public struct IMECandidate: Equatable, Codable {
         self.tips = tips
         self.appliedRules = appliedRules
         self.trace = trace
+        self.rimeIndex = rimeIndex
     }
 }
 

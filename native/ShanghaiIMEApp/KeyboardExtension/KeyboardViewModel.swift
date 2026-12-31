@@ -184,21 +184,38 @@ public final class KeyboardViewModel: ObservableObject {
 
     public func selectCandidate(_ cand: IMECandidate) {
         KeyboardSound.playKeyClick()
-        let consumed = cand.consumedRawLen
         postProcessor?.recordCommit(text: cand.text)
-        if consumed > 0 && consumed < rawBuffer.count {
-            let remaining = String(rawBuffer.dropFirst(consumed))
-            // Replace marked text with the selected prefix, then continue composing remaining pinyin.
-            commitTextReplacingMarked(cand.text)
-            clearBuffer(unmark: false)
-            for ch in remaining {
-                typeLetter(String(ch))
+        if let engine = engine, cand.rimeIndex >= 0 {
+            let result = engine.selectCandidateKeepingRemainder(at: cand.rimeIndex)
+            if let rem = result.remainingRaw, !rem.isEmpty {
+                // Prefix selection: commit chosen text (preserving Shanghainese rewrite)
+                // and silently replay only the unselected tail pinyin so backspace stays in sync.
+                commitTextReplacingMarked(cand.text)
+                replayRawBuffer(rem)
+                return
             }
-        } else {
+        } else if cand.consumedRawLen > 0 && cand.consumedRawLen < rawBuffer.count {
+            let remaining = String(rawBuffer.dropFirst(cand.consumedRawLen))
             commitTextReplacingMarked(cand.text)
-            clearBuffer(unmark: false)
-            associations = postProcessor?.getAssociations(for: cand.text) ?? []
+            replayRawBuffer(remaining)
+            return
         }
+        commitTextReplacingMarked(cand.text)
+        clearBuffer(unmark: false)
+        associations = postProcessor?.getAssociations(for: cand.text) ?? []
+    }
+
+    private func replayRawBuffer(_ remaining: String) {
+        clearBuffer(unmark: false)
+        guard let engine = engine else { return }
+        associations = []
+        for ch in remaining.lowercased() {
+            if let scalar = ch.unicodeScalars.first {
+                rawBuffer.append(ch)
+                _ = engine.processKey(ascii: Int32(scalar.value), modifiers: 0)
+            }
+        }
+        refresh()
     }
 
     public func selectAssociation(_ assoc: AssociationCandidate) {

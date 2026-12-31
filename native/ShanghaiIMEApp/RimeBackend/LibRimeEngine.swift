@@ -183,7 +183,8 @@ public final class LibRimeEngine: RimeEngineProtocol {
                     consumedRawLen: rawPreeditLen,
                     isSentence: text.count >= 2,
                     isAbbr: false,
-                    baseScore: baseScore
+                    baseScore: baseScore,
+                    rimeIndex: i
                 )
             )
         }
@@ -202,12 +203,46 @@ public final class LibRimeEngine: RimeEngineProtocol {
 
     public func selectCandidate(at index: Int) -> String? {
         guard let api = api, session != 0 else { return nil }
-        _ = api.pointee.select_candidate_on_current_page(session, index)
+        _ = api.pointee.select_candidate(session, index)
         var commit = RimeCommit()
         commit.data_size = Int32(MemoryLayout<RimeCommit>.size - MemoryLayout<Int32>.size)
         guard api.pointee.get_commit(session, &commit) else { return nil }
         defer { _ = api.pointee.free_commit(&commit) }
         return commit.text.map { String(cString: $0) }
+    }
+
+    /// Select a candidate by its absolute librime index and preserve any unselected tail pinyin.
+    /// Returns `remainingRaw` (spaces stripped) when the user picked a prefix (e.g. `我` inside `wohenmanyi`).
+    public func selectCandidateKeepingRemainder(at index: Int) -> (committed: String?, remainingRaw: String?) {
+        guard let api = api, session != 0, index >= 0 else { return (nil, nil) }
+        guard api.pointee.select_candidate(session, index) else { return (nil, nil) }
+
+        var commit = RimeCommit()
+        commit.data_size = Int32(MemoryLayout<RimeCommit>.size - MemoryLayout<Int32>.size)
+        if api.pointee.get_commit(session, &commit) {
+            let text = commit.text.map { String(cString: $0) }
+            _ = api.pointee.free_commit(&commit)
+            return (text, nil)
+        }
+
+        // Partial selection: librime keeps the unselected pinyin from `sel_start` (UTF-8 byte offset) to `length`.
+        var context = RimeContext()
+        context.data_size = Int32(MemoryLayout<RimeContext>.size - MemoryLayout<Int32>.size)
+        guard api.pointee.get_context(session, &context) else { return (nil, nil) }
+        defer { _ = api.pointee.free_context(&context) }
+
+        guard let ptr = context.composition.preedit else { return (nil, nil) }
+        let totalLen = Int(context.composition.length)
+        let start = max(0, min(Int(context.composition.sel_start), totalLen))
+        if start < totalLen {
+            let data = Data(bytes: ptr, count: totalLen)
+            let tail = String(decoding: data[start..<totalLen], as: UTF8.self)
+                .replacingOccurrences(of: " ", with: "")
+            if !tail.isEmpty {
+                return (nil, tail)
+            }
+        }
+        return (nil, nil)
     }
 
     /// Manually deploy / recompile schemas (call from Host App only).

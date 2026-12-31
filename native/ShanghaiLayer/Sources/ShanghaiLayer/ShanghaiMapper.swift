@@ -22,7 +22,7 @@ public final class ShanghaiMapper {
     // Single-character mappings that are unsafe to apply inside multi-char Mandarin words.
     private static let wordOnlySources: Set<String> = [
         "的", "说", "在", "不", "没", "给", "把", "被", "和", "跟", "都", "吗",
-        "喝", "洗", "穿", "找", "放", "快", "太", "很", "挺", "别", "睡", "玩",
+        "喝", "洗", "穿", "找", "放", "快", "太", "挺", "别", "睡", "玩",
         "擦", "摔", "喊", "凉", "贵", "晚", "脸", "钱", "这", "那",
     ]
 
@@ -558,6 +558,8 @@ public final class ShanghaiMapper {
             for len in stride(from: maxLen, through: 1, by: -1) {
                 let sub = String(chars[i..<(i + len)])
                 if len == 1 && chars.count > 1 && Self.wordOnlySources.contains(sub) { continue }
+                // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
+                if len == 1 && sub == "很" && i > 0 && chars[i - 1] == "得" { continue }
                 if let first = rawLookup(sub).first {
                     matched = first
                     matchedLen = len

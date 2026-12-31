@@ -16,7 +16,7 @@ import { SHANGHAI_PLACE_NAMES } from '../data/shanghai_places.js';
  */
 const WORD_ONLY_SOURCES = new Set([
   '的', '说', '在', '不', '没', '给', '把', '被', '和', '跟', '都', '吗',
-  '喝', '洗', '穿', '找', '放', '快', '太', '很', '挺', '别', '睡', '玩',
+  '喝', '洗', '穿', '找', '放', '快', '太', '挺', '别', '睡', '玩',
   '擦', '摔', '喊', '凉', '贵', '晚', '脸', '钱', '这', '那',
 ]);
 
@@ -354,6 +354,8 @@ export class ShanghaiMapper {
         const sub = word.slice(i, i + len);
         // Never apply risky single-char substitutions INSIDE a multi-char word
         if (len === 1 && word.length > 1 && WORD_ONLY_SOURCES.has(sub)) continue;
+        // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
+        if (len === 1 && sub === '很' && i > 0 && word[i - 1] === '得') continue;
         const list = this.byMandarin.get(sub);
         if (list && list.length > 0) {
           matched = list[0];

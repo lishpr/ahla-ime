@@ -204,9 +204,9 @@ const CORE_SHANGHAI_MAP = [
   { mandarin: '我很喜欢', word: '我老欢喜个', wugniu: 'ngu6 lao6 hoe1 shi5 geq8', simple: 'wú lǎo huē xǐ ge', weight: 92, category: '形容词' },
 
   // ---- 副词与时间 ----
-  { mandarin: '很', word: '交关', wugniu: 'jiao1 kue1', simple: 'jiāo guē', variants: ['老', '蛮'], weight: 92, category: '副词时间' },
-  { mandarin: '非常', word: '交关', wugniu: 'jiao1 kue1', simple: 'jiāo guē', variants: ['老'], weight: 97, category: '副词时间' },
-  { mandarin: '特别', word: '老', wugniu: 'lao6', simple: 'lǎo', variants: ['交关'], weight: 90, category: '副词时间' },
+  { mandarin: '很', word: '交关', wugniu: 'jiao1 kue1', simple: 'jiāo guē', variants: ['老', '蛮', '相当'], weight: 92, category: '副词时间' },
+  { mandarin: '非常', word: '交关', wugniu: 'jiao1 kue1', simple: 'jiāo guē', variants: ['老', '相当'], weight: 97, category: '副词时间' },
+  { mandarin: '特别', word: '老', wugniu: 'lao6', simple: 'lǎo', variants: ['交关', '相当'], weight: 90, category: '副词时间' },
   { mandarin: '挺好', word: '蛮好', wugniu: 'me6 hao5', simple: 'mé hǎo', weight: 96, category: '副词时间' },
   { mandarin: '太', word: '忒', wugniu: 'theq7', simple: 'tē', gloss: '程度过头', weight: 91, category: '副词时间' },
   { mandarin: '一点', word: '一眼', wugniu: 'iq7 nge6', simple: 'yī ngè', variants: ['一眼眼'], weight: 94, category: '副词时间' },

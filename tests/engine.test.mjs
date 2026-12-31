@@ -353,6 +353,13 @@ test('open-source rime-ice (158k) + wugniu_zaonhe + yahwe_zaonhe dicts work clea
   assert.equal(ime.compose('heta').candidates[0].text, '搭伊');
   assert.equal(ime.compose('geita').candidates[0].text, '拨伊');
 
+  // Degree adverb 很 -> 交关 inside whole sentences & merged words (except 好得很)
+  assert.equal(ime.compose('wohenmanyi').candidates[0].text, '我交关满意');
+  assert.equal(ime.compose('henmanyi').candidates[0].text, '交关满意');
+  const henCands = ime.compose('hen').candidates;
+  assert.equal(henCands[0].text, '交关');
+  assert.ok(henCands.some((c) => c.text === '相当' && c.type === 'variant'), 'hen should offer 相当 as a variant');
+
   // Turning off 沪词混打 disables native overlay cleanly
   ime.setOptions({ enableMixedShInput: false });
   const offYila = ime.compose('yila');
