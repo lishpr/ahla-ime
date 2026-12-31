@@ -559,9 +559,15 @@ public final class ShanghaiMapper {
                 let sub = String(chars[i..<(i + len)])
                 // Sentence-final question particle 吗 -> 伐 (e.g. 不是吗, 爱我吗, 安全吗), except 干吗
                 let isFinalMa = (len == 1 && sub == "吗" && i == chars.count - 1 && !(i > 0 && chars[i - 1] == "干"))
-                if len == 1 && chars.count > 1 && Self.wordOnlySources.contains(sub) && !isFinalMa { continue }
+                // Conjunction/preposition 和/跟 -> 搭 before a pronoun inside merged sentences (e.g. 你们要和我们一起吗)
+                let nextCh = (i + 1 < chars.count) ? String(chars[i + 1]) : ""
+                let isNextDajia = (nextCh == "大" && i + 2 < chars.count && chars[i + 2] == "家")
+                let isPronounPrep = (len == 1 && (sub == "和" || sub == "跟") && (Self.pronouns1.contains(nextCh) || isNextDajia))
+                if len == 1 && chars.count > 1 && Self.wordOnlySources.contains(sub) && !isFinalMa && !isPronounPrep { continue }
                 // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
                 if len == 1 && sub == "很" && i > 0 && chars[i - 1] == "得" { continue }
+                // Don't let 2-char 跟我/和你/给我 etc. slice off the front of 我们/你们/他们
+                if len == 2 && i + 2 < chars.count && chars[i + 2] == "们" && Self.pronounFuncHeads.contains(String(chars[i])) && Self.pronouns1.contains(String(chars[i + 1])) { continue }
                 if let first = rawLookup(sub).first {
                     matched = first
                     matchedLen = len

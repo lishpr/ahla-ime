@@ -189,6 +189,34 @@ public final class PostProcessor {
             let mModeBonus = options.mode == .mandarin ? 18.0 : 0.0
             let hasShanghai = options.mode != .mandarin && candidates.contains(where: { $0.sourceMandarin == rc.text && $0.kind == .shanghai })
 
+            // Surface variants for exact single-word entries whose primary form matches Mandarin (e.g. 可以 -> 会得)
+            if options.mode != .mandarin && (!rc.isSentence || rc.tokens.count == 1) {
+                for entry in mapper.lookup(rc.text).prefix(1) where entry.word == rc.text {
+                    for v in entry.variants.prefix(3) where v != rc.text {
+                        let vy = mapper.annotateYahwe(v)
+                        push(
+                            IMECandidate(
+                                id: "v-\(rc.text)-\(v)",
+                                text: v,
+                                kind: .variant,
+                                sourceMandarin: rc.text,
+                                yahwe: vy.isEmpty ? entry.yahwe : vy,
+                                yahwePairs: mapper.annotateYahwePairs(v),
+                                wugniu: entry.wugniu,
+                                wugniuPlain: mapper.stripTones(entry.wugniu),
+                                simple: entry.simple,
+                                gloss: "沪语备选（同“\(entry.word)”）",
+                                consumedRawLen: rc.consumedRawLen,
+                                isSentence: rc.isSentence,
+                                score: base - 4.0 + boost(for: v) * 8.0,
+                                tips: mapper.getYahweTips(for: vy),
+                                rimeIndex: rc.rimeIndex
+                            )
+                        )
+                    }
+                }
+            }
+
             push(
                 IMECandidate(
                     id: "m-\(rc.text)-\(rc.consumedRawLen)",

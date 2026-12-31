@@ -235,8 +235,28 @@ for (const [ch, py] of Object.entries(manualChars)) {
 // Prefer colloquial reading for high-frequency words where yahwe_zaonhe lists literary/unweighted first
 // Also fixes Shanghainese "二" preference: default nyi (not literary r), and lian (两) in 2附中/2号线/211/2楼/2百/etc.
 charBest.set('二', { py: 'nyi', weight: 999999 });
+charBest.set('讲', { py: 'kaon', weight: 999999 });
+charBest.set('講', { py: 'kaon', weight: 999999 });
 charBest.set('𢶀', { py: 'sau', weight: 999999 });
 const wordOverrides = {
+  '哪能讲': 'na nen kaon',
+  '二十': 'nyi zeh',
+  '大饼': 'du pin',
+  '大衣': 'du i',
+  '大人': 'du nyin',
+  '自家': 'zy ka',
+  '徐家汇': 'zi ka we',
+  '白相': 'bah sian',
+  '白菜': 'bah tshe',
+  '白天': 'bah thie',
+  '明白': 'min bah',
+  '白色': 'beh seh',
+  '坦白': 'thae beh',
+  '白金': 'beh cin',
+  '昨日': 'zoh nyih',
+  '前日': 'zi nyih',
+  '后日': 'gheu nyih',
+  '日头': 'nyih deu',
   '困觉': 'khuen kau',
   '困覺': 'khuen kau',
   '为啥': 'we sa',

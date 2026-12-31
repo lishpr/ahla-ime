@@ -4,7 +4,7 @@ public enum AppConstants {
     public static let schemaID = "shanghai_ime"
     public static let sqliteFileName = "shanghai_ime.sqlite"
     public static let prebuiltFolderName = "rime-prebuilt"
-    public static let prebuiltVersion = "v6"
+    public static let prebuiltVersion = "v8"
 
     /// Local writable container inside each target's sandbox (`Application Support/ShanghaiIME`).
     /// Works identically on:

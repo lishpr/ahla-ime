@@ -263,7 +263,7 @@ test('open-source rime-ice (158k) + wugniu_zaonhe + yahwe_zaonhe dicts work clea
 
   // Regression: budaraoputonghuashuru -> 勿打扰普通话输入 / 不打扰普通话输入 (NOT 勿大绕...)
   const bdr = ime.compose('budaraoputonghuashuru');
-  assert.equal(bdr.candidates[0].text, '勿打扰普通话输入');
+  assert.equal(bdr.candidates[0].text, '勿打扰普通闲话输入');
   assert.equal(bdr.candidates[1].text, '不打扰普通话输入');
   const bdrPairs = ime.mapper.annotateYahwePairs('不打扰普通话输入');
   assert.ok(bdrPairs.every((p) => Boolean(p.py)), `all chars should have yahwe reading: ${JSON.stringify(bdrPairs)}`);
@@ -378,6 +378,17 @@ test('open-source rime-ice (158k) + wugniu_zaonhe + yahwe_zaonhe dicts work clea
   assert.equal(ime.mapper.mapTokens([{ word: '安全吗' }]).shanghaiText, '安全伐');
   assert.equal(ime.mapper.mapTokens([{ word: '干吗' }]).shanghaiText, '干吗');
   assert.equal(ime.mapper.mapTokens([{ word: '吗啡' }]).shanghaiText, '吗啡');
+
+  // X话 -> X闲话 & 可以 -> 会得 variant
+  assert.equal(ime.mapper.mapTokens([{ word: '苏州话' }]).shanghaiText, '苏州闲话');
+  assert.equal(ime.mapper.mapTokens([{ word: '普通话' }]).shanghaiText, '普通闲话');
+  assert.equal(ime.mapper.mapTokens([{ word: '广东话' }]).shanghaiText, '广东闲话');
+  assert.ok(ime.compose('keyi').candidates.some((c) => c.text === '会得' && c.type === 'variant'));
+
+  // 和/跟 -> 搭 before pronouns inside whole-sentence tokens
+  assert.equal(ime.mapper.mapTokens([{ word: '你们要和我们一起吗' }]).shanghaiText, '倷要搭阿拉一道伐');
+  assert.equal(ime.mapper.mapTokens([{ word: '你们要跟我们一起吗' }]).shanghaiText, '倷要搭阿拉一道伐');
+  assert.equal(ime.mapper.mapTokens([{ word: '和平' }]).shanghaiText, '和平');
 
   // Turning off 沪词混打 disables native overlay cleanly
   ime.setOptions({ enableMixedShInput: false });

@@ -354,10 +354,17 @@ export class ShanghaiMapper {
         const sub = word.slice(i, i + len);
         // Sentence-final question particle 吗 -> 伐 (e.g. 不是吗, 爱我吗, 安全吗), except 干吗
         const isFinalMa = len === 1 && sub === '吗' && i === word.length - 1 && !(i > 0 && word[i - 1] === '干');
+        // Conjunction/preposition 和/跟 -> 搭 before a pronoun inside merged sentences (e.g. 你们要和我们一起吗)
+        const nextCh = i + 1 < word.length ? word[i + 1] : '';
+        const isPronounPrep = len === 1 && (sub === '和' || sub === '跟') && (
+          PRONOUNS_1.has(nextCh) || (nextCh === '大' && word[i + 2] === '家')
+        );
         // Never apply risky single-char substitutions INSIDE a multi-char word
-        if (len === 1 && word.length > 1 && WORD_ONLY_SOURCES.has(sub) && !isFinalMa) continue;
+        if (len === 1 && word.length > 1 && WORD_ONLY_SOURCES.has(sub) && !isFinalMa && !isPronounPrep) continue;
         // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
         if (len === 1 && sub === '很' && i > 0 && word[i - 1] === '得') continue;
+        // Don't let 2-char 跟我/和你/给我 etc. slice off the front of 我们/你们/他们
+        if (len === 2 && word[i + 2] === '们' && PRONOUN_FUNC_HEADS.has(sub[0]) && PRONOUNS_1.has(sub[1])) continue;
         const list = this.byMandarin.get(sub);
         if (list && list.length > 0) {
           matched = list[0];

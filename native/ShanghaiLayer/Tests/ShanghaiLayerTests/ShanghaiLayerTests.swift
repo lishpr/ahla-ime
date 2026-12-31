@@ -281,6 +281,29 @@ final class ShanghaiLayerTests: XCTestCase {
         let faOut = pp.process(rimeCandidates: faInputs)
         XCTAssertEqual(faOut.first?.text, "伐")
         XCTAssertEqual(faOut.dropFirst().first?.text, "发")
+
+        // 文白异读 fixes (incl. 哪能讲 kaon, 二十 nyi zeh, 大饼/大衣/大人 du, 自家 zy ka, 白色 beh vs 白相 bah)
+        XCTAssertEqual(pp.mapper.annotateYahwe("哪能讲"), "na nen kaon")
+        XCTAssertEqual(pp.mapper.annotateYahwe("讲"), "kaon")
+        XCTAssertEqual(pp.mapper.annotateYahwe("二十"), "nyi zeh")
+        XCTAssertEqual(pp.mapper.annotateYahwe("大饼"), "du pin")
+        XCTAssertEqual(pp.mapper.annotateYahwe("大衣"), "du i")
+        XCTAssertEqual(pp.mapper.annotateYahwe("自家"), "zy ka")
+        XCTAssertEqual(pp.mapper.annotateYahwe("白色"), "beh seh")
+        XCTAssertEqual(pp.mapper.annotateYahwe("白相"), "bah sian")
+        XCTAssertEqual(pp.mapper.annotateYahwe("徐家汇"), "zi ka we")
+
+        // X话 -> X闲话 & 可以 -> 会得 variant
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "苏州话")]).shanghaiText, "苏州闲话")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "普通话")]).shanghaiText, "普通闲话")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "广东话")]).shanghaiText, "广东闲话")
+        let keyiOut = pp.process(rimeCandidates: [RimeCandidateInput(text: "可以", consumedRawLen: 4, isSentence: false)])
+        XCTAssertTrue(keyiOut.contains(where: { $0.text == "会得" && $0.kind == .variant }))
+
+        // 和/跟 -> 搭 before pronouns inside whole-sentence tokens
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "你们要和我们一起吗")]).shanghaiText, "倷要搭阿拉一道伐")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "你们要跟我们一起吗")]).shanghaiText, "倷要搭阿拉一道伐")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "和平")]).shanghaiText, "和平")
     }
 
     func testCustomOverrideAndAsyncPolisherHook() throws {
