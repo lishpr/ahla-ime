@@ -1,0 +1,107 @@
+name: ShanghaiIMEApp
+options:
+  bundleIdPrefix: com.shanghaiime
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "16.0"
+
+packages:
+  ShanghaiLayer:
+    path: ../ShanghaiLayer
+  Librime:
+    url: https://github.com/ghostflyby/librime-xcframework.git
+    exactVersion: 1.18.0-pack.0.0.0
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+
+targets:
+  ShanghaiIMEApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: HostApp
+        excludes:
+          - Info.plist
+          - ShanghaiIMEApp.entitlements
+      - path: Shared
+      - path: RimeBackend
+      - path: ../data/shanghai_ime.sqlite
+        buildPhase: resources
+      - path: ../rime-prebuilt
+        type: folder
+        buildPhase: resources
+    info:
+      path: HostApp/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleDisplayName: 沪语拼音
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shanghaiime.personal.app
+        CODE_SIGN_STYLE: Automatic
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    dependencies:
+      - package: ShanghaiLayer
+        product: ShanghaiLayer
+      - package: ShanghaiLayer
+        product: RimeBridge
+      - package: Librime
+        product: Rime
+      - package: Librime
+        product: RimeDynamic
+      - target: ShanghaiKeyboard
+        embed: true
+
+  ShanghaiKeyboard:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: KeyboardExtension
+        excludes:
+          - Info.plist
+          - KeyboardExtension.entitlements
+      - path: Shared
+      - path: RimeBackend
+      - path: ../data/shanghai_ime.sqlite
+        buildPhase: resources
+      - path: ../rime-prebuilt
+        type: folder
+        buildPhase: resources
+    info:
+      path: KeyboardExtension/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleDisplayName: 沪语拼音
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).KeyboardViewController"
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: zh-Hans
+            RequestsOpenAccess: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shanghaiime.personal.app.keyboard
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: "YES"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    dependencies:
+      - package: ShanghaiLayer
+        product: ShanghaiLayer
+      - package: ShanghaiLayer
+        product: RimeBridge
+      - package: Librime
+        product: Rime
+      - package: Librime
+        product: RimeDynamicStub

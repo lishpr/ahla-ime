@@ -1,0 +1,11 @@
+{
+  "name": "shanghai-ime-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mandarin Pinyin to Shanghainese cross-language IME prototype (Web demo)",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test tests/engine.test.mjs"
+  }
+}

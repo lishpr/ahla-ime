@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>沪拼 · 普通话拼音 → 上海话输入法原型 Demo</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">沪</div>
+        <div>
+          <h1>沪拼输入法 <span class="badge-tag">Web 原型 v0.1</span></h1>
+          <p class="subtitle">会普通话拼音，就能打出地道上海话 · 普通话输入依然顺手</p>
+        </div>
+      </div>
+      <div class="stats-bar" id="statsBar">
+        <span class="stat-pill" id="statMandarin">普通话词库 —</span>
+        <span class="stat-pill" id="statShanghai">沪语映射 —</span>
+        <span class="stat-pill latency" id="statLatency">0.0 ms</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Left: Interactive typing & chat sandbox -->
+      <section class="panel main-panel">
+        <div class="controls-strip">
+          <div class="control-group">
+            <label>候选策略</label>
+            <div class="segmented" id="modeControl">
+              <button type="button" data-value="shanghai" class="active">沪语优先</button>
+              <button type="button" data-value="mixed">沪普平衡</button>
+              <button type="button" data-value="mandarin">纯普通话</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>读音标注</label>
+            <div class="segmented" id="pronControl">
+              <button type="button" data-value="yahwe" class="active">吴语协会</button>
+              <button type="button" data-value="wugniuPlain">吴语学堂</button>
+              <button type="button" data-value="wugniu">带调吴拼</button>
+              <button type="button" data-value="none">仅汉字</button>
+            </div>
+          </div>
+
+          <div class="control-group toggles">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggleMixedSh" checked />
+              <span>沪词混打</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggleRules" checked />
+              <span>句式规则 V2</span>
+            </label>
+            <label class="toggle-chip" title="上海地区常用前后鼻音模糊：in/ing、en/eng">
+              <input type="checkbox" id="toggleFuzzy" checked />
+              <span>模糊音 in/ing · en/eng</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggleAbbr" checked />
+              <span>简拼</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Simulated chat window -->
+        <div class="chat-card">
+          <div class="chat-header">
+            <div class="chat-peer">
+              <span class="peer-avatar">老</span>
+              <div>
+                <div class="peer-name">聊天手感测试窗</div>
+                <div class="peer-status">输入拼音后按 空格 / 1-9 上屏，可直接发送体验</div>
+              </div>
+            </div>
+            <button type="button" class="ghost-btn" id="clearChatBtn">清空记录</button>
+          </div>
+
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <!-- Active IME floating composition + candidate bar -->
+          <div class="ime-dock" id="imeDock">
+            <div class="composing-row">
+              <div class="composing-left">
+                <span class="mode-dot" id="modeDot">沪</span>
+                <span class="composing-pinyin" id="composingPinyin">直接敲键盘输入普通话拼音，如 wozhidao</span>
+              </div>
+              <div class="composing-actions">
+                <span class="page-indicator" id="pageIndicator"></span>
+                <button type="button" class="page-btn" id="prevPageBtn" title="上一页 (-)">‹</button>
+                <button type="button" class="page-btn" id="nextPageBtn" title="下一页 (=)">›</button>
+              </div>
+            </div>
+
+            <div class="candidate-bar" id="candidateBar" role="listbox" aria-label="输入法候选词">
+              <div class="candidate-empty">输入拼音后这里会出现「沪语 + 普通话」候选（点击下方例句可一键试打）</div>
+            </div>
+            <div class="wu-tip-bar" id="wuTipBar" hidden></div>
+          </div>
+
+          <!-- Input area -->
+          <div class="composer">
+            <div class="composer-box">
+              <textarea
+                id="imeInput"
+                rows="2"
+                placeholder="点这里直接打普通话拼音… 例如：nihao、wozhidao、niganmane、jintianwanshangquwan"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+              ></textarea>
+              <div class="composer-hints">
+                <span><kbd>Space</kbd> 上屏首选</span>
+                <span><kbd>1</kbd>-<kbd>9</kbd> 选词</span>
+                <span><kbd>-</kbd>/<kbd>=</kbd> 翻页</span>
+                <span><kbd>Enter</kbd> 上屏字母/发送</span>
+                <span><kbd>Esc</kbd> 清空拼音</span>
+              </div>
+            </div>
+            <button type="button" class="primary-btn" id="sendBtn">发送</button>
+          </div>
+        </div>
+
+        <!-- Quick try chips -->
+        <div class="quick-try">
+          <div class="quick-try-label">一键试打</div>
+          <div class="chip-list" id="quickChips"></div>
+        </div>
+      </section>
+
+      <!-- Right: Inspector, Live Dictionary, Test Deck -->
+      <aside class="panel side-panel">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-tab="inspector">映射透视</button>
+          <button type="button" class="tab" data-tab="guide">吴协速查</button>
+          <button type="button" class="tab" data-tab="dict">词库编辑</button>
+          <button type="button" class="tab" data-tab="samples">测试例句</button>
+        </div>
+
+        <div class="tab-content active" id="tab-inspector">
+          <div class="inspector-section">
+            <h3>1. 拼音切分</h3>
+            <div class="syllable-tokens" id="inspSyllables">
+              <span class="muted">等待输入拼音…</span>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <h3>2. 普通话组句（DAG 最优路径）</h3>
+            <div class="insp-box" id="inspMandarin">
+              <span class="muted">普通话底层引擎保证未收录方言的词也能顺畅打出</span>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <h3>3. 上海话映射流（词级替换 + 注音）</h3>
+            <div class="trace-list" id="inspTrace">
+              <span class="muted">输入包含高频口语词的拼音即可看到逐词转换详情</span>
+            </div>
+          </div>
+
+          <div class="inspector-section">
+            <h3>4. 句式规则（V2 离线重写）</h3>
+            <div class="rules-list" id="inspRules">
+              <span class="muted">未触发规则</span>
+            </div>
+          </div>
+
+          <div class="v3-slot">
+            <div class="v3-title">V3 预留插槽 · 整句 AI 润色</div>
+            <p>引擎已预留 <code>rewriter.setAsyncPolisher(fn)</code> 异步接口。后续接入小模型或云端 API 时，不会阻塞日常逐字打字，可作为「一键润色成地道沪语」按钮触发。</p>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-guide">
+          <p class="samples-intro">吴语协会式拼音（<code>yahwe</code>）<strong>不标声调数字、不用汉语拼音的 q / x</strong>，清浊直观。打字时瞄两眼候选词上方，很快就能自然读懂。</p>
+          <div class="guide-grid">
+            <div class="guide-card">
+              <div class="guide-head">1. 入声用 <code>-h</code>（不刺眼、好辨认）</div>
+              <div class="guide-ex"><strong>勿晓得</strong> <code>veh shiau teh</code> · <strong>白相</strong> <code>bah sian</code> · <strong>八万人</strong> <code>paeh vae nyin</code></div>
+              <p>结尾 <code>-h / -aeh</code> 表示喉塞音急停收声，短促干脆，本身不读“h”。</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-head">2. 浊音直写 <code>b / d / g / z / v</code></div>
+              <div class="guide-ex"><strong>白脱</strong> <code>bah theh</code> · <strong>差头</strong> <code>tsha deu</code> · <strong>覅</strong> <code>viau</code></div>
+              <p>比钱乃荣式 <code>bh/dh/gh</code> 清爽得多，发音时声带振动即可。</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-head">3. 清送气统一加 <code>h</code>（告别 <code>q</code>）</div>
+              <div class="guide-ex"><strong>吃力</strong> <code>chih lih</code> · <strong>困觉</strong> <code>khuen kau</code> · <strong>差头</strong> <code>tsha deu</code></div>
+              <p><code>ph / th / kh / tsh / ch</code> 分别对应送气清音，贴近英语直觉。</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-head">4. 吴语特色鼻音 <code>ng / ny</code></div>
+              <div class="guide-ex"><strong>我</strong> <code>ngu</code> · <strong>侬好</strong> <code>non hau</code> · <strong>小囡</strong> <code>siau noe</code></div>
+              <p><code>ng</code> 为软腭鼻音（类似“我”开头带鼻音）；<code>ny</code> 为舌面鼻音（如“人” <code>nyin</code>）。</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-head">5. 常见特色韵母</div>
+              <div class="guide-ex"><strong>上海申花</strong> <code>zaon he sen ho</code> · <strong>阿拉</strong> <code>a la</code></div>
+              <p><code>aon</code> 接近圆唇“昂”，<code>oe</code> 接近圆唇 <code>e</code>，<code>eu</code> 为吴语高频复元音。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-dict">
+          <form class="dict-form" id="addDictForm">
+            <h3>新增 / 覆盖沪语映射（即时生效）</h3>
+            <div class="form-row">
+              <input type="text" id="dictMandarin" placeholder="普通话词（如：开心）" required />
+              <input type="text" id="dictWord" placeholder="上海话（如：开心煞）" required />
+            </div>
+            <div class="form-row">
+              <input type="text" id="dictWugniu" placeholder="吴语拼音（可选）" />
+              <input type="text" id="dictSimple" placeholder="简明注音（可选）" />
+            </div>
+            <div class="form-row">
+              <input type="text" id="dictGloss" placeholder="注释/异体（可选）" />
+              <button type="submit" class="primary-btn small">保存并试打</button>
+            </div>
+          </form>
+
+          <div class="dict-filter">
+            <input type="text" id="dictSearch" placeholder="搜索普通话、上海话或拼音…" />
+            <select id="dictCategory">
+              <option value="all">全部分类</option>
+            </select>
+          </div>
+
+          <div class="dict-count" id="dictCount"></div>
+          <div class="dict-list" id="dictList"></div>
+        </div>
+
+        <div class="tab-content" id="tab-samples">
+          <p class="samples-intro">点击任意例句即可自动填入拼音并实时演示候选效果，方便横向对比「沪语优先」与「沪普平衡」手感。</p>
+          <div class="samples-list" id="samplesList"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

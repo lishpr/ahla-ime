@@ -1,0 +1,61 @@
+__build_info:
+  rime_version: 1.18.0
+  timestamps:
+    default: 1798725226
+    default.custom: 1798728014
+config_version: 1.0
+key_binder:
+  bindings:
+    - {accept: BackSpace, send: BackSpace, when: composing}
+    - {accept: space, send: space, when: has_menu}
+    - {accept: Return, send: Return, when: has_menu}
+menu:
+  page_size: 12
+punctuator:
+  full_shape:
+    " ": {commit: "　"}
+    "!": {commit: "！"}
+    "\"": {pair: ["“", "”"]}
+    "'": {pair: ["‘", "’"]}
+    "(": "（"
+    ")": "）"
+    ",": {commit: "，"}
+    "-": "－"
+    .: {commit: "。"}
+    "/": ["／", "÷"]
+    ":": {commit: "："}
+    ";": {commit: "；"}
+    "<": ["《", "〈", "«", "‹"]
+    ">": ["》", "〉", "»", "›"]
+    "?": {commit: "？"}
+    "\\": ["、", "＼"]
+    "^": {commit: "……"}
+    _: "——"
+    "~": "～"
+  half_shape:
+    "!": {commit: "！"}
+    "\"": {pair: ["“", "”"]}
+    "'": {pair: ["‘", "’"]}
+    "(": "（"
+    ")": "）"
+    ",": {commit: "，"}
+    .: {commit: "。"}
+    ":": {commit: "："}
+    ";": {commit: "；"}
+    "<": ["《", "〈"]
+    ">": ["》", "〉"]
+    "?": {commit: "？"}
+    "\\": "、"
+    "^": {commit: "……"}
+    _: "——"
+    "~": "～"
+recognizer:
+  patterns:
+    uppercase: "^[A-Z][-_+.'0-9A-Za-z]*$"
+    url: "^(www[.]|https?:|ftp[.:]|mailto:|file:).*$"
+schema_list:
+  - schema: shanghai_ime
+switcher:
+  caption: "方案"
+  hotkeys:
+    []

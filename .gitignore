@@ -1,0 +1,30 @@
+# macOS / editor
+.DS_Store
+*.swp
+.vscode/
+
+# Node
+node_modules/
+
+# Xcode / SwiftPM build caches & personal signing files
+native/ShanghaiIMEApp/.build-ios/
+native/ShanghaiIMEApp/.build-sim/
+native/ShanghaiIMEApp/.spm-cache/
+native/ShanghaiLayer/.build/
+native/ShanghaiLayer/.swiftpm/
+**/xcuserdata/
+**/*.xcuserstate
+*.derivedData/
+
+# Generated from native/ShanghaiIMEApp/project.yml via `xcodegen generate`
+# (avoids committing personal DEVELOPMENT_TEAM IDs)
+native/ShanghaiIMEApp/ShanghaiIMEApp.xcodeproj/
+
+# Raw downloaded upstream dictionaries (re-downloadable; compiled artifacts live in data/ and native/)
+raw_dicts/
+native/rime-data/cn_dicts/
+native/rime-data/*.gram
+
+# Logs & temp
+*.log
+*.tmp

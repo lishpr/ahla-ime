@@ -1,0 +1,14 @@
+# Rime umbrella dictionary for Shanghai IME (Route A headless librime)
+# encoding: utf-8
+# Combines rime-ice (GPL-3.0) with Shenhua, Shanghai Places, and Shanghainese direct-input packs.
+---
+name: shanghai_ime
+version: "1.0.0"
+sort: by_weight
+import_tables:
+  - cn_dicts/8105
+  - cn_dicts/base
+  - shenhua
+  - shanghai_places
+  - shanghai_direct
+...

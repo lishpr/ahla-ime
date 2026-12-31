@@ -1,0 +1,130 @@
+__build_info:
+  rime_version: 1.18.0
+  timestamps:
+    default: 1798725226
+    default.custom: 1798728014
+    shanghai_ime.custom: 0
+    shanghai_ime.schema: 1798728014
+engine:
+  filters:
+    - uniquifier
+  processors:
+    - ascii_composer
+    - recognizer
+    - key_binder
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - ascii_segmentor
+    - matcher
+    - abc_segmentor
+    - punct_segmentor
+    - fallback_segmentor
+  translators:
+    - punct_translator
+    - script_translator
+key_binder:
+  bindings:
+    - {accept: BackSpace, send: BackSpace, when: composing}
+    - {accept: space, send: space, when: has_menu}
+    - {accept: Return, send: Return, when: has_menu}
+  import_preset: default
+menu:
+  page_size: 60
+punctuator:
+  full_shape:
+    " ": {commit: "　"}
+    "!": {commit: "！"}
+    "\"": {pair: ["“", "”"]}
+    "'": {pair: ["‘", "’"]}
+    "(": "（"
+    ")": "）"
+    ",": {commit: "，"}
+    "-": "－"
+    .: {commit: "。"}
+    "/": ["／", "÷"]
+    ":": {commit: "："}
+    ";": {commit: "；"}
+    "<": ["《", "〈", "«", "‹"]
+    ">": ["》", "〉", "»", "›"]
+    "?": {commit: "？"}
+    "\\": ["、", "＼"]
+    "^": {commit: "……"}
+    _: "——"
+    "~": "～"
+  half_shape:
+    "!": {commit: "！"}
+    "\"": {pair: ["“", "”"]}
+    "'": {pair: ["‘", "’"]}
+    "(": "（"
+    ")": "）"
+    ",": {commit: "，"}
+    .: {commit: "。"}
+    ":": {commit: "："}
+    ";": {commit: "；"}
+    "<": ["《", "〈"]
+    ">": ["》", "〉"]
+    "?": {commit: "？"}
+    "\\": "、"
+    "^": {commit: "……"}
+    _: "——"
+    "~": "～"
+  import_preset: default
+recognizer:
+  import_preset: default
+  patterns:
+    uppercase: "^[A-Z][-_+.'0-9A-Za-z]*$"
+    url: "^(www[.]|https?:|ftp[.:]|mailto:|file:).*$"
+schema:
+  description: |
+    Headless librime + rime-ice decoder for Shanghai IME.
+    Fuzzy pinyin strictly limited to in/ing and en/eng.
+    Supports full pinyin, pure initials (wzd/jrs), and mixed full+initial (shijs/birs).
+
+  name: "沪语拼音底层"
+  schema_id: shanghai_ime
+  version: 1.1.0
+speller:
+  algebra:
+    - "derive/^([jqxy])u/$1v/"
+    - "derive/^([nl])ue$/$1ve/"
+    - "derive/^([nl])ve$/$1ue/"
+    - "derive/in$/ing/"
+    - "derive/ing$/in/"
+    - "derive/en$/eng/"
+    - "derive/eng$/en/"
+    - "abbrev/^([a-z]).+$/$1/"
+    - "abbrev/^([zcs]h).+$/$1/"
+    - "derive/([aeiou])ng$/$1gn/"
+    - "derive/([dtngkhrzcs])o(u|ng)$/$1o/"
+    - "derive/ong$/on/"
+    - "derive/ao$/oa/"
+    - "derive/([iu])a(o|ng?)$/a$1$2/"
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  delimiter: " '"
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: ["中文", "西文"]
+  - name: full_shape
+    reset: 0
+    states: ["半角", "全角"]
+  - name: ascii_punct
+    reset: 0
+    states: ["。，", "．，"]
+translator:
+  contextual_suggestions: true
+  dictionary: shanghai_ime
+  enable_completion: true
+  enable_sentence: true
+  enable_user_dict: true
+  initial_quality: 1.2
+  max_homographs: 7
+  max_homophones: 7
+  preedit_format:
+    - "xform/([nl])v/$1ü/"
+    - "xform/([nl])ue/$1üe/"
+    - "xform/([jqxy])v/$1u/"

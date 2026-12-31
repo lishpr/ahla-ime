@@ -1,0 +1,100 @@
+# Rime schema (headless decoding backend for Shanghai IME Route A)
+# encoding: utf-8
+#
+# Role:
+#   Pure Mandarin + code-switched Shanghainese decoding via librime + rime-ice.
+#   Bigram reranking uses MIT Pinyin2Hanzi (packed into shanghai_ime.sqlite, ~1.2 MB).
+#   All Mandarin -> Shanghainese mapping, separable verb rules (离合词),
+#   and Wu Association (yahwe) Ruby annotations run in Swift (ShanghaiLayer).
+
+schema:
+  schema_id: shanghai_ime
+  name: 沪语拼音底层
+  version: "1.1.0"
+  description: |
+    Headless librime + rime-ice decoder for Shanghai IME.
+    Fuzzy pinyin strictly limited to in/ing and en/eng.
+    Supports full pinyin, pure initials (wzd/jrs), and mixed full+initial (shijs/birs).
+
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: [ 中文, 西文 ]
+  - name: full_shape
+    reset: 0
+    states: [ 半角, 全角 ]
+  - name: ascii_punct
+    reset: 0
+    states: [ 。，, ．， ]
+
+engine:
+  processors:
+    - ascii_composer
+    - recognizer
+    - key_binder
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - ascii_segmentor
+    - matcher
+    - abc_segmentor
+    - punct_segmentor
+    - fallback_segmentor
+  translators:
+    - punct_translator
+    - script_translator
+  filters:
+    - uniquifier
+
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  delimiter: " '"
+  algebra:
+    # Keep ü typed as v
+    - derive/^([jqxy])u/$1v/
+    - derive/^([nl])ue$/$1ve/
+    - derive/^([nl])ve$/$1ue/
+    # Strictly in/ing and en/eng fuzzy pinyin ONLY (Shanghai/Wu region preference)
+    - derive/in$/ing/
+    - derive/ing$/in/
+    - derive/en$/eng/
+    - derive/eng$/en/
+    # Pure initials & arbitrary mixed full-pinyin + initial abbreviations
+    # e.g. wzd -> 我知道, shijs -> 实际上, birs -> 比如说, shhsguanj -> 申花是冠军
+    - abbrev/^([a-z]).+$/$1/
+    - abbrev/^([zcs]h).+$/$1/
+    # Common relaxed spelling corrections
+    - derive/([aeiou])ng$/$1gn/
+    - derive/([dtngkhrzcs])o(u|ng)$/$1o/
+    - derive/ong$/on/
+    - derive/ao$/oa/
+    - derive/([iu])a(o|ng?)$/a$1$2/
+
+translator:
+  dictionary: shanghai_ime
+  enable_sentence: true
+  enable_user_dict: true
+  enable_completion: true
+  contextual_suggestions: true
+  max_homophones: 7
+  max_homographs: 7
+  initial_quality: 1.2
+  preedit_format:
+    - xform/([nl])v/$1ü/
+    - xform/([nl])ue/$1üe/
+    - xform/([jqxy])v/$1u/
+
+punctuator:
+  import_preset: default
+
+key_binder:
+  import_preset: default
+
+recognizer:
+  import_preset: default
+
+menu:
+  page_size: 60
