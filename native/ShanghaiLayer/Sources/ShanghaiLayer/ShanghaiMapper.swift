@@ -557,7 +557,9 @@ public final class ShanghaiMapper {
             let maxLen = min(maxKeyLen, chars.count - i)
             for len in stride(from: maxLen, through: 1, by: -1) {
                 let sub = String(chars[i..<(i + len)])
-                if len == 1 && chars.count > 1 && Self.wordOnlySources.contains(sub) { continue }
+                // Sentence-final question particle 吗 -> 伐 (e.g. 不是吗, 爱我吗, 安全吗), except 干吗
+                let isFinalMa = (len == 1 && sub == "吗" && i == chars.count - 1 && !(i > 0 && chars[i - 1] == "干"))
+                if len == 1 && chars.count > 1 && Self.wordOnlySources.contains(sub) && !isFinalMa { continue }
                 // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
                 if len == 1 && sub == "很" && i > 0 && chars[i - 1] == "得" { continue }
                 if let first = rawLookup(sub).first {

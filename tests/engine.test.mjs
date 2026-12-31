@@ -360,6 +360,25 @@ test('open-source rime-ice (158k) + wugniu_zaonhe + yahwe_zaonhe dicts work clea
   assert.equal(henCands[0].text, '交关');
   assert.ok(henCands.some((c) => c.text === '相当' && c.type === 'variant'), 'hen should offer 相当 as a variant');
 
+  // Classic everyday Shanghainese noun conversions
+  assert.equal(ime.compose('qiezi').candidates[0].text, '落苏');
+  assert.equal(ime.compose('dabaie').candidates[0].text, '白乌龟');
+  assert.equal(ime.compose('laoshu').candidates[0].text, '老虫');
+  assert.equal(ime.compose('qingwa').candidates[0].text, '田鸡');
+  assert.equal(ime.compose('laihama').candidates[0].text, '癞团');
+  assert.equal(ime.compose('qiuyi').candidates[0].text, '棉毛衫');
+  assert.equal(ime.compose('qiuku').candidates[0].text, '棉毛裤');
+  assert.equal(ime.compose('etou').candidates[0].text, '额角头');
+  assert.equal(ime.mapper.mapTokens([{ word: '淤青' }]).shanghaiText, '乌青');
+  assert.equal(ime.compose('xiaolongbao').candidates[0].text, '小笼馒头');
+
+  // Sentence-final 吗 -> 伐 inside merged sentences (while protecting 干吗 / 吗啡)
+  assert.equal(ime.mapper.mapTokens([{ word: '不是吗' }]).shanghaiText, '勿是伐');
+  assert.equal(ime.mapper.mapTokens([{ word: '爱我吗' }]).shanghaiText, '爱我伐');
+  assert.equal(ime.mapper.mapTokens([{ word: '安全吗' }]).shanghaiText, '安全伐');
+  assert.equal(ime.mapper.mapTokens([{ word: '干吗' }]).shanghaiText, '干吗');
+  assert.equal(ime.mapper.mapTokens([{ word: '吗啡' }]).shanghaiText, '吗啡');
+
   // Turning off 沪词混打 disables native overlay cleanly
   ime.setOptions({ enableMixedShInput: false });
   const offYila = ime.compose('yila');

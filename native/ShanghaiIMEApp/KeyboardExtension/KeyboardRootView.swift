@@ -89,9 +89,10 @@ struct KeyboardRootView: View {
     ]
 
     private var isDark: Bool { colorScheme == .dark }
-    private var emerald: Color { isDark ? Color(red: 0.22, green: 0.78, blue: 0.62) : Color(red: 0.04, green: 0.45, blue: 0.36) }
-    private var emeraldFill: Color { Color(red: 0.04, green: 0.45, blue: 0.36) }
     private var systemBlueKey: Color { Color(UIColor.systemBlue) }
+    private var accentText: Color {
+        isDark ? Color(red: 0.36, green: 0.67, blue: 1.0) : systemBlueKey
+    }
 
     /// Light silky grey key caps in Dark Mode (matching WeChat IME) and crisp white in Light Mode.
     private var keyFill: Color {
@@ -107,24 +108,24 @@ struct KeyboardRootView: View {
         switch kind {
         case .shanghai:
             if isPrimary {
-                return emeraldFill.opacity(isDark ? 0.42 : 0.18)
+                return systemBlueKey.opacity(isDark ? 0.36 : 0.16)
             }
-            return emeraldFill.opacity(isDark ? 0.22 : 0.09)
+            return systemBlueKey.opacity(isDark ? 0.18 : 0.08)
         case .variant:
             if isPrimary {
-                return Color.orange.opacity(isDark ? 0.30 : 0.16)
+                return Color.orange.opacity(isDark ? 0.22 : 0.12)
             }
-            return Color.orange.opacity(isDark ? 0.16 : 0.08)
+            return Color.orange.opacity(isDark ? 0.12 : 0.07)
         case .mandarin:
             return isPrimary ? primaryCandFill : (inDrawer ? keyFill : Color.clear)
         }
     }
     private func candidateBorder(for kind: CandidateKind, isPrimary: Bool) -> Color {
         if kind == .shanghai {
-            return emerald.opacity(isPrimary ? (isDark ? 0.60 : 0.42) : (isDark ? 0.28 : 0.20))
+            return accentText.opacity(isPrimary ? (isDark ? 0.60 : 0.42) : (isDark ? 0.28 : 0.18))
         }
         if kind == .variant {
-            return Color.orange.opacity(isPrimary ? 0.45 : 0.22)
+            return Color.orange.opacity(isPrimary ? 0.35 : 0.20)
         }
         return Color.clear
     }
@@ -414,7 +415,7 @@ struct KeyboardRootView: View {
                 if let tip = activeTip {
                     Text(tip)
                         .font(.system(size: 9.5))
-                        .foregroundColor(emerald.opacity(0.95))
+                        .foregroundColor(accentText.opacity(0.95))
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .padding(.leading, 18)
@@ -471,7 +472,7 @@ struct KeyboardRootView: View {
     }
 
     private func rubyCandidate(_ cand: IMECandidate, isPrimary: Bool) -> some View {
-        let accent: Color = cand.kind == .shanghai ? emerald : (cand.kind == .variant ? .orange : .cyan)
+        let accent: Color = cand.kind == .shanghai ? accentText : (cand.kind == .variant ? .orange : accentText)
         return VStack(spacing: 0) {
             // Fixed top position so candidates NEVER jump vertically when a Wu tip appears/disappears.
             HStack(alignment: .bottom, spacing: 1) {
@@ -484,7 +485,7 @@ struct KeyboardRootView: View {
                             .fixedSize()
                         Text(pair.ch)
                             .font(.system(size: 19, weight: isPrimary ? .semibold : .regular))
-                            .foregroundColor(isPrimary && cand.kind == .shanghai ? emerald : .primary)
+                            .foregroundColor(isPrimary && cand.kind == .shanghai ? accentText : .primary)
                             .fixedSize()
                     }
                 }
@@ -544,7 +545,7 @@ struct KeyboardRootView: View {
                         .foregroundColor(.secondary)
                     Button("显示全部") { vm.selectStroke(.all) }
                         .font(.caption.bold())
-                        .foregroundColor(emerald)
+                        .foregroundColor(accentText)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -588,7 +589,7 @@ struct KeyboardRootView: View {
     }
 
     private func drawerCandidateChip(_ cand: IMECandidate, isPrimary: Bool) -> some View {
-        let accent: Color = cand.kind == .shanghai ? emerald : (cand.kind == .variant ? .orange : .cyan)
+        let accent: Color = cand.kind == .shanghai ? accentText : (cand.kind == .variant ? .orange : accentText)
         return HStack(alignment: .bottom, spacing: 1) {
             ForEach(Array(cand.yahwePairs.enumerated()), id: \.offset) { _, pair in
                 VStack(spacing: 0) {
@@ -598,7 +599,7 @@ struct KeyboardRootView: View {
                         .lineLimit(1)
                     Text(pair.ch)
                         .font(.system(size: 18, weight: isPrimary ? .semibold : .regular))
-                        .foregroundColor(isPrimary && cand.kind == .shanghai ? emerald : .primary)
+                        .foregroundColor(isPrimary && cand.kind == .shanghai ? accentText : .primary)
                         .lineLimit(1)
                 }
             }

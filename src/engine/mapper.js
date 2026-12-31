@@ -352,8 +352,10 @@ export class ShanghaiMapper {
       const maxLen = Math.min(this.maxKeyLen, word.length - i);
       for (let len = maxLen; len >= 1; len--) {
         const sub = word.slice(i, i + len);
+        // Sentence-final question particle 吗 -> 伐 (e.g. 不是吗, 爱我吗, 安全吗), except 干吗
+        const isFinalMa = len === 1 && sub === '吗' && i === word.length - 1 && !(i > 0 && word[i - 1] === '干');
         // Never apply risky single-char substitutions INSIDE a multi-char word
-        if (len === 1 && word.length > 1 && WORD_ONLY_SOURCES.has(sub)) continue;
+        if (len === 1 && word.length > 1 && WORD_ONLY_SOURCES.has(sub) && !isFinalMa) continue;
         // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
         if (len === 1 && sub === '很' && i > 0 && word[i - 1] === '得') continue;
         const list = this.byMandarin.get(sub);

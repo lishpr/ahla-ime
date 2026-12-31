@@ -249,6 +249,38 @@ final class ShanghaiLayerTests: XCTestCase {
         let henOut = pp.process(rimeCandidates: [RimeCandidateInput(text: "很", consumedRawLen: 3, isSentence: false)])
         XCTAssertEqual(henOut.first?.text, "交关")
         XCTAssertTrue(henOut.contains(where: { $0.text == "相当" && $0.kind == .variant }))
+
+        // Classic everyday Shanghainese noun conversions
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "茄子")]).shanghaiText, "落苏")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "鹅")]).shanghaiText, "白乌龟")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "大白鹅")]).shanghaiText, "白乌龟")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "老鼠")]).shanghaiText, "老虫")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "青蛙")]).shanghaiText, "田鸡")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "癞蛤蟆")]).shanghaiText, "癞团")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "蚯蚓")]).shanghaiText, "曲蟮")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "秋衣")]).shanghaiText, "棉毛衫")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "秋裤")]).shanghaiText, "棉毛裤")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "额头")]).shanghaiText, "额角头")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "淤青")]).shanghaiText, "乌青")
+
+        // Sentence-final question particle 吗 -> 伐 (while protecting 干吗 / 吗啡)
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "不是吗")]).shanghaiText, "勿是伐")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "爱我吗")]).shanghaiText, "爱我伐")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "安全吗")]).shanghaiText, "安全伐")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "干吗")]).shanghaiText, "干吗")
+        XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "吗啡")]).shanghaiText, "吗啡")
+
+        // Direct `fa` input ranks 伐 above 发 (when Rime returns 发@0 ... 伐@4)
+        let faInputs = [
+            RimeCandidateInput(text: "发", consumedRawLen: 2, isSentence: false, baseScore: 120, rimeIndex: 0),
+            RimeCandidateInput(text: "法", consumedRawLen: 2, isSentence: false, baseScore: 116, rimeIndex: 1),
+            RimeCandidateInput(text: "罚", consumedRawLen: 2, isSentence: false, baseScore: 112, rimeIndex: 2),
+            RimeCandidateInput(text: "乏", consumedRawLen: 2, isSentence: false, baseScore: 108, rimeIndex: 3),
+            RimeCandidateInput(text: "伐", consumedRawLen: 2, isSentence: false, baseScore: 104, rimeIndex: 4),
+        ]
+        let faOut = pp.process(rimeCandidates: faInputs)
+        XCTAssertEqual(faOut.first?.text, "伐")
+        XCTAssertEqual(faOut.dropFirst().first?.text, "发")
     }
 
     func testCustomOverrideAndAsyncPolisherHook() throws {

@@ -97,7 +97,15 @@ public final class PostProcessor {
                     let shPairs = mapper.annotateYahwePairs(shText)
                     let ruleNote = rewriteResult.appliedRules.isEmpty ? "" : "（已套用\(rewriteResult.appliedRules.count)条规则）"
                     let glossPrefix = rc.isAbbr ? "简拼 · " : ""
-                    let modeBonus = options.mode == .shanghai ? 16.0 : -2.0
+                    let isCoreShParticle = isWholeNative && ["伐", "侬", "搿", "侪", "勿", "覅"].contains(rc.text)
+                    let modeBonus: Double
+                    if options.mode == .shanghai {
+                        // Core single-char Shanghainese words (e.g. 伐 for `fa`) need enough lift to beat
+                        // 3.9M-weight Mandarin homophones like 发 at Rime rank 0.
+                        modeBonus = isCoreShParticle ? 28.0 : 16.0
+                    } else {
+                        modeBonus = -2.0
+                    }
 
                     push(
                         IMECandidate(
