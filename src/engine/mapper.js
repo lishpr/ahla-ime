@@ -353,14 +353,34 @@ export class ShanghaiMapper {
       for (let len = maxLen; len >= 1; len--) {
         const sub = word.slice(i, i + len);
         // Sentence-final question particle 吗 -> 伐 (e.g. 不是吗, 爱我吗, 安全吗), except 干吗
-        const isFinalMa = len === 1 && sub === '吗' && i === word.length - 1 && !(i > 0 && word[i - 1] === '干');
-        // Conjunction/preposition 和/跟 -> 搭 before a pronoun inside merged sentences (e.g. 你们要和我们一起吗)
+        const prevCh = i > 0 ? word[i - 1] : '';
         const nextCh = i + 1 < word.length ? word[i + 1] : '';
+        const isFinalMa = len === 1 && sub === '吗' && i === word.length - 1 && prevCh !== '干';
+        // Conjunction/preposition 和/跟 -> 搭 before a pronoun inside merged sentences (e.g. 你们要和我们一起吗)
         const isPronounPrep = len === 1 && (sub === '和' || sub === '跟') && (
           PRONOUNS_1.has(nextCh) || (nextCh === '大' && word[i + 2] === '家')
         );
+        // Safe whole-sentence function word substitutions (把->拿, 被->拨, 给->拨, 别->覅, 的->个, 不->勿, 没->呒没)
+        const isSafeBa = len === 1 && sub === '把' && nextCh !== '' && !'关手戏握柄脉持玩'.includes(nextCh);
+        const isSafeBei = len === 1 && sub === '被' && nextCh !== '' && (
+          PRONOUNS_1.has(nextCh) || '人大妈爸老伊侬'.includes(nextCh)
+        );
+        const isSafeGei = len === 1 && sub === '给' && nextCh !== '' && !'力予'.includes(nextCh);
+        const isSafeBie = len === 1 && sub === '别' && nextCh !== ''
+          && !'特分告区性类级识判临久离差个派'.includes(prevCh || ' ')
+          && !'人处墅致扭离称字名针的'.includes(nextCh);
+        const isSafeDe = len === 1 && sub === '的' && (
+          (i === word.length - 1 && !'目有'.includes(prevCh || ' '))
+          || '东物人时地话'.includes(nextCh || ' ')
+        );
+        const isSafeBu = len === 1 && sub === '不' && nextCh !== ''
+          && '会能想要去来吃喝买卖懂用行对好听看说讲玩睡错够忙累贵远近冷热早晚多少算怕信爱肯敢愿配像是'.includes(nextCh);
+        const isSafeMei = len === 1 && sub === '没' && nextCh !== ''
+          && '电水网钱有空事睡吃去来看听见买找拿带'.includes(nextCh);
+        const allowSingleInside = isFinalMa || isPronounPrep || isSafeBa || isSafeBei
+          || isSafeGei || isSafeBie || isSafeDe || isSafeBu || isSafeMei;
         // Never apply risky single-char substitutions INSIDE a multi-char word
-        if (len === 1 && word.length > 1 && WORD_ONLY_SOURCES.has(sub) && !isFinalMa && !isPronounPrep) continue;
+        if (len === 1 && word.length > 1 && WORD_ONLY_SOURCES.has(sub) && !allowSingleInside) continue;
         // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
         if (len === 1 && sub === '很' && i > 0 && word[i - 1] === '得') continue;
         // Don't let 2-char 跟我/和你/给我 etc. slice off the front of 我们/你们/他们

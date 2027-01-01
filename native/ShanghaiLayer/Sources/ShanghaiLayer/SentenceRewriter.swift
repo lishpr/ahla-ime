@@ -319,5 +319,7 @@ public final class SentenceRewriter {
         RewriteRule(id: "ni-le-hai", name: "侬勒海做啥呢 → 侬勒海做啥", pattern: "侬勒海做啥呢", template: "侬勒海做啥", note: "日常问候地道化"),
         RewriteRule(id: "chi-fan-ma", name: "吃饭吗 → 吃过伐", pattern: "吃饭吗", template: "吃过伐", note: "经典上海寒暄"),
         RewriteRule(id: "hui-jia-ba", name: "转去吧 → 转去伐", pattern: "转去吧", template: "转去伐", note: "句尾建议语气转换"),
+        RewriteRule(id: "fa-a-trim", name: "伐啊/伐呀 → 伐", pattern: "伐[啊呀]+$", template: "伐", note: "去掉“你去不去啊”转换后的多余语气词"),
+        RewriteRule(id: "zuo-sa-le-hai", name: "侬在做啥 → 侬勒海做啥", pattern: "侬在做啥", template: "侬勒海做啥", note: "补全进行体“勒海”"),
     ]
 }

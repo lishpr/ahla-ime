@@ -557,13 +557,31 @@ public final class ShanghaiMapper {
             let maxLen = min(maxKeyLen, chars.count - i)
             for len in stride(from: maxLen, through: 1, by: -1) {
                 let sub = String(chars[i..<(i + len)])
-                // Sentence-final question particle 吗 -> 伐 (e.g. 不是吗, 爱我吗, 安全吗), except 干吗
-                let isFinalMa = (len == 1 && sub == "吗" && i == chars.count - 1 && !(i > 0 && chars[i - 1] == "干"))
-                // Conjunction/preposition 和/跟 -> 搭 before a pronoun inside merged sentences (e.g. 你们要和我们一起吗)
+                let prevCh = (i > 0) ? String(chars[i - 1]) : ""
                 let nextCh = (i + 1 < chars.count) ? String(chars[i + 1]) : ""
+                // Sentence-final question particle 吗 -> 伐 (e.g. 不是吗, 爱我吗, 安全吗), except 干吗
+                let isFinalMa = (len == 1 && sub == "吗" && i == chars.count - 1 && prevCh != "干")
+                // Conjunction/preposition 和/跟 -> 搭 before a pronoun inside merged sentences (e.g. 你们要和我们一起吗)
                 let isNextDajia = (nextCh == "大" && i + 2 < chars.count && chars[i + 2] == "家")
                 let isPronounPrep = (len == 1 && (sub == "和" || sub == "跟") && (Self.pronouns1.contains(nextCh) || isNextDajia))
-                if len == 1 && chars.count > 1 && Self.wordOnlySources.contains(sub) && !isFinalMa && !isPronounPrep { continue }
+                // Safe whole-sentence function word substitutions (把->拿, 被->拨, 给->拨, 别->覅, 的->个, 不->勿, 没->呒没)
+                let isSafeBa = (len == 1 && sub == "把" && !nextCh.isEmpty && !"关手戏握柄脉持玩".contains(nextCh))
+                let isSafeBei = (len == 1 && sub == "被" && !nextCh.isEmpty && (Self.pronouns1.contains(nextCh) || "人大妈爸老伊侬".contains(nextCh)))
+                let isSafeGei = (len == 1 && sub == "给" && !nextCh.isEmpty && !"力予".contains(nextCh))
+                let isSafeBie = (len == 1 && sub == "别" && !nextCh.isEmpty
+                    && (prevCh.isEmpty || !"特分告区性类级识判临久离差个派".contains(prevCh))
+                    && !"人处墅致扭离称字名针的".contains(nextCh))
+                let isSafeDe = (len == 1 && sub == "的" && (
+                    (i == chars.count - 1 && (prevCh.isEmpty || !"目有".contains(prevCh)))
+                    || (!nextCh.isEmpty && "东物人时地话".contains(nextCh))
+                ))
+                let isSafeBu = (len == 1 && sub == "不" && !nextCh.isEmpty
+                    && "会能想要去来吃喝买卖懂用行对好听看说讲玩睡错够忙累贵远近冷热早晚多少算怕信爱肯敢愿配像是".contains(nextCh))
+                let isSafeMei = (len == 1 && sub == "没" && !nextCh.isEmpty
+                    && "电水网钱有空事睡吃去来看听见买找拿带".contains(nextCh))
+                let allowSingleInside = isFinalMa || isPronounPrep || isSafeBa || isSafeBei
+                    || isSafeGei || isSafeBie || isSafeDe || isSafeBu || isSafeMei
+                if len == 1 && chars.count > 1 && Self.wordOnlySources.contains(sub) && !allowSingleInside { continue }
                 // Guard "好得很 / 差得很" so 得很 isn't rewritten to 得交关
                 if len == 1 && sub == "很" && i > 0 && chars[i - 1] == "得" { continue }
                 // Don't let 2-char 跟我/和你/给我 etc. slice off the front of 我们/你们/他们

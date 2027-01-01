@@ -165,7 +165,7 @@ const CORE_SHANGHAI_MAP = [
   { mandarin: '热死', word: '热煞', wugniu: 'nyiq8 saq7', simple: 'nyǐ sā', weight: 94, category: '动词' },
   { mandarin: '冷死', word: '冷煞', wugniu: 'lan6 saq7', simple: 'lǎng sā', weight: 94, category: '动词' },
   { mandarin: '忙死', word: '忙煞', wugniu: 'maon6 saq7', simple: 'máng sā', weight: 93, category: '动词' },
-  { mandarin: '打车', word: '叫差头', wugniu: 'jiao5 tsha1 deu6', simple: 'jiào cā dóu', variants: ['扬招差头'], weight: 93, category: '动词' },
+  { mandarin: '打车', word: '拉差头', wugniu: 'la1 tsha1 deu6', simple: 'lā cā dóu', variants: ['叫差头'], weight: 95, category: '动词' },
 
   // ---- 形容词与状态 ----
   { mandarin: '厉害', word: '结棍', wugniu: 'jiq7 kuen5', simple: 'jī guèn', variants: ['来赛'], weight: 96, category: '形容词' },

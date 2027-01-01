@@ -300,4 +300,18 @@ export const REWRITE_RULES = [
     replace: '转去伐',
     note: '句尾建议语气转换',
   },
+  {
+    id: 'fa-a-trim',
+    name: '伐啊/伐呀 → 伐',
+    pattern: /伐[啊呀]+$/g,
+    replace: '伐',
+    note: '去掉“你去不去啊”转换后的多余语气词',
+  },
+  {
+    id: 'zuo-sa-le-hai',
+    name: '侬在做啥 → 侬勒海做啥',
+    pattern: /侬在做啥/g,
+    replace: '侬勒海做啥',
+    note: '补全进行体“勒海”',
+  },
 ];
