@@ -240,6 +240,10 @@ charBest.set('講', { py: 'kaon', weight: 999999 });
 charBest.set('𢶀', { py: 'sau', weight: 999999 });
 const wordOverrides = {
   '哪能讲': 'na nen kaon',
+  '介许多': 'ka shi tu',
+  '噶许多': 'ka shi tu',
+  '搿许多': 'geh shi tu',
+  '伊许多': 'i shi tu',
   '二十': 'nyi zeh',
   '大饼': 'du pin',
   '大衣': 'du i',
