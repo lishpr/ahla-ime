@@ -33,6 +33,7 @@ public final class KeyboardViewModel: ObservableObject {
     @Published public var isShifted: Bool = false
     @Published public var keyboardPage: Int = 0 // 0 = 拼音, 1 = 数字与常用标点, 2 = 更多符号
     @Published public var showGlobeKey: Bool = false // Automatically matches UIInputViewController.needsInputModeSwitchKey
+    @Published public var isCursorTrackpadActive: Bool = false
 
     private var engine: LibRimeEngine?
     private var postProcessor: PostProcessor?
@@ -170,6 +171,21 @@ public final class KeyboardViewModel: ObservableObject {
         } else {
             proxy?.insertText(" ")
         }
+    }
+
+    public func setCursorTrackpadActive(_ active: Bool) {
+        if active && !isCursorTrackpadActive {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+        isCursorTrackpadActive = active
+    }
+
+    /// Move the host text field cursor left/right (trackpad mode on long-press spacebar).
+    /// Only runs when composing buffer is empty so active marked text is never disturbed.
+    public func moveCursor(byCharacterOffset delta: Int) {
+        guard delta != 0, rawBuffer.isEmpty else { return }
+        proxy?.adjustTextPosition(byCharacterOffset: delta)
+        associations = []
     }
 
     public func tapReturn() {

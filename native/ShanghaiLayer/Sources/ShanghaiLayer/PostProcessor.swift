@@ -79,7 +79,11 @@ public final class PostProcessor {
             // Lightweight MIT Pinyin2Hanzi char-level 2-gram bonus to rerank close homophone sentences
             // (replaces the literary essay-bgw .gram model, saving 196 MB and avoiding written bias!).
             let bigramBonus = rc.isSentence ? (store.sentenceBigramScore(rc.text) * 1.4) : 0.0
-            let base = rc.baseScore - rankDecay + bigramBonus
+            // Rime completion can match absurdly long entries (e.g. 16-char regulation on 5-letter `hensp`).
+            // Since even pure initials abbrev produces at most 1 Hanzi per keystroke, demote runaway completions.
+            let isRunawayCompletion = rc.consumedRawLen > 0 && rc.text.count > rc.consumedRawLen
+            let completionPenalty = isRunawayCompletion ? -60.0 : 0.0
+            let base = rc.baseScore - rankDecay + bigramBonus + completionPenalty
 
             if options.mode != .mandarin {
                 let mapped = mapper.mapTokens(tokens, isAbbr: rc.isAbbr)

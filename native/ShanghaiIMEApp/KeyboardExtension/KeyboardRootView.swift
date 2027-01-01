@@ -156,13 +156,17 @@ struct KeyboardRootView: View {
                     VStack(spacing: 7) {
                         if vm.keyboardPage == 0 {
                             pinyinRows
+                                .opacity(vm.isCursorTrackpadActive ? 0.25 : 1.0)
                         } else if vm.keyboardPage == 1 {
                             symbolRows(row1: symRow1, row2: symRow2, row3: symRow3, switchLabel: "#+=", switchTarget: 2)
+                                .opacity(vm.isCursorTrackpadActive ? 0.25 : 1.0)
                         } else {
                             symbolRows(row1: moreRow1, row2: moreRow2, row3: moreRow3, switchLabel: "123", switchTarget: 1)
+                                .opacity(vm.isCursorTrackpadActive ? 0.25 : 1.0)
                         }
                         bottomRow
                     }
+                    .animation(.easeInOut(duration: 0.14), value: vm.isCursorTrackpadActive)
                     .padding(.horizontal, 4)
                 }
             }
@@ -721,14 +725,17 @@ struct KeyboardRootView: View {
             }
             .buttonStyle(.plain)
 
-            Button { vm.tapSpace() } label: {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(keyFill)
-                    .frame(maxWidth: .infinity, minHeight: 47, maxHeight: 47)
-                    .shadow(color: keyShadow, radius: 0.5, y: 1)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(vm.candidates.isEmpty ? "空格" : "上屏")
+            SpaceTrackpadKey(
+                fill: keyFill,
+                accent: systemBlueKey,
+                shadow: keyShadow,
+                canMoveCursor: vm.preedit.isEmpty && vm.candidates.isEmpty,
+                isActive: vm.isCursorTrackpadActive,
+                accessibilityHintLabel: vm.candidates.isEmpty ? "空格，长按左右拖动移动光标" : "上屏",
+                onTap: { vm.tapSpace() },
+                onTrackpadStateChange: { active in vm.setCursorTrackpadActive(active) },
+                onMoveCursor: { delta in vm.moveCursor(byCharacterOffset: delta) }
+            )
 
             Button { vm.typeSymbol("。") } label: {
                 Text("。")
@@ -835,6 +842,59 @@ struct KeyboardRootView: View {
 
 /// Symbol key: tap inserts immediately; long-press opens a native-sized frosted-glass popup above the key
 /// inside KeyboardRootView's overlay (clamped inside bounds). Supports BOTH slide-to-select AND lift-then-tap!
+/// Zero-latency UIKit touch overlay that bypasses SwiftUI `DragGesture`'s touch-down delay
+/// inside iOS keyboard extensions. Fires `onBegan` on the very first frame of `touchesBegan`.
+struct InstantTouchSurface: UIViewRepresentable {
+    let onBegan: (CGPoint) -> Void
+    let onMoved: (CGPoint) -> Void
+    let onEnded: (CGPoint) -> Void
+    let onCancelled: () -> Void
+
+    func makeUIView(context: Context) -> TouchPassthroughView {
+        let view = TouchPassthroughView()
+        view.backgroundColor = .clear
+        view.isMultipleTouchEnabled = false
+        view.onBegan = onBegan
+        view.onMoved = onMoved
+        view.onEnded = onEnded
+        view.onCancelled = onCancelled
+        return view
+    }
+
+    func updateUIView(_ uiView: TouchPassthroughView, context: Context) {
+        uiView.onBegan = onBegan
+        uiView.onMoved = onMoved
+        uiView.onEnded = onEnded
+        uiView.onCancelled = onCancelled
+    }
+
+    final class TouchPassthroughView: UIView {
+        var onBegan: ((CGPoint) -> Void)?
+        var onMoved: ((CGPoint) -> Void)?
+        var onEnded: ((CGPoint) -> Void)?
+        var onCancelled: (() -> Void)?
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let t = touches.first else { return }
+            onBegan?(t.location(in: window))
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let t = touches.first else { return }
+            onMoved?(t.location(in: window))
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let t = touches.first else { return }
+            onEnded?(t.location(in: window))
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            onCancelled?()
+        }
+    }
+}
+
 struct SymbolKeyButton: View {
     let symbol: String
     let hasAlternates: Bool
@@ -850,7 +910,11 @@ struct SymbolKeyButton: View {
     @State private var keyRect: CGRect = .zero
     @State private var isPressed = false
     @State private var isShowingAlt = false
+    @State private var touchDownWinX: CGFloat = 0
+    @State private var touchDownRootX: CGFloat = 0
     @State private var longPressTimer: DispatchWorkItem?
+
+    private let holdDelay: TimeInterval = 0.22
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -880,37 +944,48 @@ struct SymbolKeyButton: View {
                     .onChange(of: frame) { newFrame in keyRect = newFrame }
             }
         )
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0, coordinateSpace: .named("keyboardRoot"))
-                .onChanged { value in
-                    if !isPressed {
-                        isPressed = true
-                        if hasAlternates {
-                            let item = DispatchWorkItem {
-                                guard isPressed else { return }
-                                isShowingAlt = true
-                                onLongPressStart(keyRect)
-                            }
-                            longPressTimer = item
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.24, execute: item)
+        .overlay(
+            InstantTouchSurface(
+                onBegan: { winPt in
+                    isPressed = true
+                    touchDownWinX = winPt.x
+                    touchDownRootX = keyRect.midX
+                    if hasAlternates {
+                        let item = DispatchWorkItem {
+                            guard isPressed, !isShowingAlt else { return }
+                            isShowingAlt = true
+                            onLongPressStart(keyRect)
                         }
-                    } else if isShowingAlt {
-                        onLongPressDrag(value.location.x)
+                        longPressTimer = item
+                        DispatchQueue.main.asyncAfter(deadline: .now() + holdDelay, execute: item)
                     }
-                }
-                .onEnded { value in
+                },
+                onMoved: { winPt in
+                    if isShowingAlt {
+                        let rootX = touchDownRootX + (winPt.x - touchDownWinX)
+                        onLongPressDrag(rootX)
+                    }
+                },
+                onEnded: { winPt in
                     longPressTimer?.cancel()
                     longPressTimer = nil
                     let wasShowingAlt = isShowingAlt
+                    let rootX = touchDownRootX + (winPt.x - touchDownWinX)
                     isPressed = false
                     isShowingAlt = false
                     if wasShowingAlt {
-                        onLongPressEnd(value.location.x)
+                        onLongPressEnd(rootX)
                     } else {
                         onTap()
                     }
+                },
+                onCancelled: {
+                    longPressTimer?.cancel()
+                    longPressTimer = nil
+                    isPressed = false
+                    isShowingAlt = false
                 }
+            )
         )
         .onDisappear {
             longPressTimer?.cancel()
@@ -936,6 +1011,7 @@ struct SwipeKeyButton: View {
     @State private var keyRect: CGRect = .zero
     @State private var isPressed = false
     @State private var isSwipingUp = false
+    @State private var touchDownWinY: CGFloat = 0
 
     private let swipeThreshold: CGFloat = -22
 
@@ -967,21 +1043,23 @@ struct SwipeKeyButton: View {
                     .onChange(of: frame) { newFrame in keyRect = newFrame }
             }
         )
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
+        .overlay(
+            InstantTouchSurface(
+                onBegan: { winPt in
                     isPressed = true
+                    touchDownWinY = winPt.y
+                },
+                onMoved: { winPt in
                     if let sec = secondary {
-                        let nowSwiping = value.translation.height <= swipeThreshold
+                        let nowSwiping = (winPt.y - touchDownWinY) <= swipeThreshold
                         if nowSwiping != isSwipingUp {
                             isSwipingUp = nowSwiping
                             onSwipePreview(nowSwiping ? sec : nil, keyRect)
                         }
                     }
-                }
-                .onEnded { value in
-                    let triggeredSwipe = (secondary != nil) && (value.translation.height <= swipeThreshold)
+                },
+                onEnded: { winPt in
+                    let triggeredSwipe = (secondary != nil) && ((winPt.y - touchDownWinY) <= swipeThreshold)
                     isPressed = false
                     isSwipingUp = false
                     onSwipePreview(nil, .zero)
@@ -990,14 +1068,138 @@ struct SwipeKeyButton: View {
                     } else {
                         onTap()
                     }
+                },
+                onCancelled: {
+                    isPressed = false
+                    isSwipingUp = false
+                    onSwipePreview(nil, .zero)
                 }
+            )
         )
         .accessibilityLabel(secondary.map { "\(label)，上滑输入 \($0)" } ?? label)
         .accessibilityAddTraits(.isButton)
     }
 }
 
-/// Native-feeling backspace key: deletes immediately on touch-down, and continuously
+/// Spacebar that inserts a space / commits candidate on tap, and enters iOS-style
+/// cursor trackpad mode on long press or horizontal slide (when not composing).
+struct SpaceTrackpadKey: View {
+    let fill: Color
+    let accent: Color
+    let shadow: Color
+    let canMoveCursor: Bool
+    let isActive: Bool
+    let accessibilityHintLabel: String
+    let onTap: () -> Void
+    let onTrackpadStateChange: (Bool) -> Void
+    let onMoveCursor: (Int) -> Void
+
+    @State private var isPressed = false
+    @State private var isTrackpad = false
+    @State private var holdTimer: DispatchWorkItem?
+    @State private var touchDownX: CGFloat = 0
+    @State private var lastDragX: CGFloat = 0
+    @State private var residualX: CGFloat = 0
+
+    private let stepPoints: CGFloat = 7
+    private let holdDelay: TimeInterval = 0.20
+    private let slideActivateDistance: CGFloat = 12
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isActive ? accent.opacity(0.28) : (isPressed ? fill.opacity(0.72) : fill))
+                .shadow(color: shadow, radius: 0.5, y: 1)
+
+            if isActive {
+                HStack(spacing: 14) {
+                    Image(systemName: "arrow.left")
+                    Image(systemName: "arrow.right")
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(accent)
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 47, maxHeight: 47)
+        .overlay(
+            InstantTouchSurface(
+                onBegan: { winPt in
+                    isPressed = true
+                    touchDownX = winPt.x
+                    lastDragX = winPt.x
+                    residualX = 0
+                    if canMoveCursor {
+                        let item = DispatchWorkItem {
+                            guard isPressed, !isTrackpad else { return }
+                            isTrackpad = true
+                            residualX = 0
+                            onTrackpadStateChange(true)
+                        }
+                        holdTimer = item
+                        DispatchQueue.main.asyncAfter(deadline: .now() + holdDelay, execute: item)
+                    }
+                },
+                onMoved: { winPt in
+                    if !isTrackpad && canMoveCursor && abs(winPt.x - touchDownX) >= slideActivateDistance {
+                        holdTimer?.cancel()
+                        holdTimer = nil
+                        isTrackpad = true
+                        let initialDx = winPt.x - lastDragX
+                        lastDragX = winPt.x
+                        residualX = initialDx
+                        onTrackpadStateChange(true)
+                    } else if isTrackpad {
+                        let dx = winPt.x - lastDragX
+                        lastDragX = winPt.x
+                        residualX += dx
+                        let steps = Int(residualX / stepPoints)
+                        if steps != 0 {
+                            residualX -= CGFloat(steps) * stepPoints
+                            onMoveCursor(steps)
+                        }
+                    }
+                },
+                onEnded: { _ in
+                    holdTimer?.cancel()
+                    holdTimer = nil
+                    let wasTrackpad = isTrackpad
+                    isPressed = false
+                    isTrackpad = false
+                    residualX = 0
+                    if wasTrackpad {
+                        onTrackpadStateChange(false)
+                    } else {
+                        onTap()
+                    }
+                },
+                onCancelled: {
+                    holdTimer?.cancel()
+                    holdTimer = nil
+                    let wasTrackpad = isTrackpad
+                    isPressed = false
+                    isTrackpad = false
+                    residualX = 0
+                    if wasTrackpad {
+                        onTrackpadStateChange(false)
+                    }
+                }
+            )
+        )
+        .onDisappear {
+            holdTimer?.cancel()
+            holdTimer = nil
+            if isTrackpad {
+                isTrackpad = false
+                onTrackpadStateChange(false)
+            }
+        }
+        .accessibilityLabel(accessibilityHintLabel)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Native-feeling backspace key: deletes immediately on touch-down (0ms UIKit), and continuously
 /// repeats when held (with gentle acceleration after 10 characters).
 struct RepeatingBackspaceKey: View {
     let fill: Color
@@ -1019,19 +1221,19 @@ struct RepeatingBackspaceKey: View {
                 .foregroundColor(.primary)
         }
         .frame(maxWidth: 42, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
+        .overlay(
+            InstantTouchSurface(
+                onBegan: { _ in
                     guard !isPressed else { return }
                     isPressed = true
                     repeatCount = 0
                     onDelete()
                     scheduleRepeat()
-                }
-                .onEnded { _ in
-                    stopRepeating()
-                }
+                },
+                onMoved: { _ in },
+                onEnded: { _ in stopRepeating() },
+                onCancelled: { stopRepeating() }
+            )
         )
         .onDisappear {
             stopRepeating()

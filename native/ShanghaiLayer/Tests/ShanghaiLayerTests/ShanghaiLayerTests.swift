@@ -304,6 +304,16 @@ final class ShanghaiLayerTests: XCTestCase {
         XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "你们要和我们一起吗")]).shanghaiText, "倷要搭阿拉一道伐")
         XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "你们要跟我们一起吗")]).shanghaiText, "倷要搭阿拉一道伐")
         XCTAssertEqual(pp.mapper.mapTokens([DecodedToken(word: "和平")]).shanghaiText, "和平")
+
+        // Runaway Rime completion (e.g. 16-char regulation matching 5-letter `hensp`) is demoted below normal hits
+        let henspInputs = [
+            RimeCandidateInput(text: "河南省评标专家和评标专家库管理办法", consumedRawLen: 5, isSentence: true, baseScore: 120, rimeIndex: 0),
+            RimeCandidateInput(text: "横竖排", consumedRawLen: 5, isSentence: true, baseScore: 116, rimeIndex: 1),
+            RimeCandidateInput(text: "很少", consumedRawLen: 5, isSentence: true, baseScore: 112, rimeIndex: 2),
+        ]
+        let henspOut = pp.process(rimeCandidates: henspInputs)
+        XCTAssertNotEqual(henspOut.first?.text, "河南省评标专家和评标专家库管理法子")
+        XCTAssertNotEqual(henspOut.first?.text, "河南省评标专家和评标专家库管理办法")
     }
 
     func testCustomOverrideAndAsyncPolisherHook() throws {
